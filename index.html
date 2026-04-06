@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diario de Logros Profesionales</title>
+<style>
+  :root {
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f5f5f3;
+    --color-text-primary: #1a1a1a;
+    --color-text-secondary: #666660;
+    --color-text-tertiary: #999994;
+    --color-border-tertiary: rgba(0,0,0,0.12);
+    --color-border-secondary: rgba(0,0,0,0.25);
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+    --font-sans: system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-background-primary: #1e1e1c;
+      --color-background-secondary: #2a2a28;
+      --color-text-primary: #f0ede8;
+      --color-text-secondary: #a8a49e;
+      --color-text-tertiary: #6e6b65;
+      --color-border-tertiary: rgba(255,255,255,0.1);
+      --color-border-secondary: rgba(255,255,255,0.2);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); background: var(--color-background-secondary); color: var(--color-text-primary); padding: 2rem 1rem; min-height: 100vh; }
+  .wrap { max-width: 680px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+  .sub { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+  .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; }
+  label { font-size: 13px; color: var(--color-text-secondary); display: block; margin-bottom: 5px; margin-top: 12px; }
+  label:first-of-type { margin-top: 0; }
+  input[type=text], textarea, select {
+    width: 100%; font-size: 14px; font-family: var(--font-sans);
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-md);
+    padding: 8px 10px; color: var(--color-text-primary);
+    outline: none; transition: border-color .15s;
+  }
+  input[type=text]:focus, textarea:focus, select:focus { border-color: var(--color-border-secondary); }
+  textarea { resize: vertical; min-height: 80px; }
+  .tags-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .tag { padding: 4px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary); color: var(--color-text-secondary); transition: all .15s; user-select: none; }
+  .tag.active { background: #E6F1FB; color: #0C447C; border-color: #85B7EB; }
+  .btn-primary { margin-top: 1rem; width: 100%; padding: 10px; font-size: 14px; font-weight: 500; background: var(--color-text-primary); color: var(--color-background-primary); border: none; border-radius: var(--border-radius-md); cursor: pointer; transition: opacity .15s; font-family: var(--font-sans); display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-primary:hover { opacity: .8; }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+  .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: var(--border-radius-md); font-size: 13px; font-weight: 500; z-index: 999; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
+  .toast.ok { background: #0F6E56; color: #E1F5EE; }
+  .toast.err { background: #A32D2D; color: #FCEBEB; }
+  .toast.show { opacity: 1; }
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .count-badge { font-size: 12px; color: var(--color-text-secondary); background: var(--color-background-secondary); padding: 3px 10px; border-radius: 20px; }
+  .entry { border-bottom: 0.5px solid var(--color-border-tertiary); padding: 12px 0; }
+  .entry:last-child { border-bottom: none; }
+  .entry-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .entry-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+  .entry-desc { font-size: 13px; color: var(--color-text-secondary); margin-top: 4px; line-height: 1.5; }
+  .entry-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .etag { font-size: 11px; padding: 2px 9px; border-radius: 20px; background: #E6F1FB; color: #185FA5; }
+  .empty { text-align: center; padding: 2rem; color: var(--color-text-tertiary); font-size: 13px; }
+  .status-row { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-tertiary); margin-top: 8px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #1D9E75; display: inline-block; }
+  .dot.err { background: #E24B4A; }
+  .impacto-badge { font-size: 12px; margin-top: 5px; color: #0F6E56; background: #E1F5EE; padding: 3px 10px; border-radius: 20px; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Diario de logros</h1>
+  <p class="sub">Cada entrada se guarda automáticamente en tu Google Sheet.</p>
+
+  <div class="card">
+    <label>Título del logro o aprendizaje</label>
+    <input type="text" id="titulo" placeholder="Ej: Implementé un sistema de caché que redujo tiempos un 40%">
+
+    <label>Descripción (texto libre)</label>
+    <textarea id="desc" placeholder="¿Qué hiciste? ¿Qué problema resolviste? ¿Qué aprendiste?"></textarea>
+
+    <label>Impacto cuantificable (opcional)</label>
+    <input type="text" id="impacto" placeholder="Ej: Reduje el tiempo de proceso de 3h a 45min">
+
+    <label>Categoría</label>
+    <select id="categoria">
+      <option value="Logro técnico">Logro técnico</option>
+      <option value="Liderazgo">Liderazgo</option>
+      <option value="Aprendizaje">Aprendizaje</option>
+      <option value="Gestión de proyecto">Gestión de proyecto</option>
+      <option value="Relación con cliente">Relación con cliente</option>
+      <option value="Otro">Otro</option>
+    </select>
+
+    <label>Etiquetas de habilidades</label>
+    <div class="tags-row" id="tags-container"></div>
+    <input type="text" id="tag-custom" placeholder="Añadir etiqueta personalizada y pulsar Enter" style="margin-top:8px;">
+
+    <button class="btn-primary" id="btn-guardar" onclick="guardar()">
+      <span class="spinner" id="spinner"></span>
+      <span id="btn-label">Guardar en Google Sheets</span>
+    </button>
+
+    <div class="status-row">
+      <span class="dot" id="status-dot"></span>
+      <span id="status-text">Conectado a Google Sheets</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-header">
+      <span style="font-size:15px;font-weight:500;color:var(--color-text-primary)">Entradas guardadas</span>
+      <span class="count-badge" id="count">0 entradas</span>
+    </div>
+    <div id="lista"><p class="empty">Las entradas enviadas aparecerán aquí y en tu Google Sheet.</p></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz6Cu7jQBH7FJQGUvIuvkucr2tsoEfluqjEjBQJIYlrWbcMQ3PHPLbNFaTG5lxI6UGw/exec';
+const TAGS_PRESET = ["JavaScript","Python","React","PHP","SQL","Diseño UI","Gestión","Comunicación","Análisis","Automatización","Excel","Agile"];
+let activeTags = new Set();
+let entries = JSON.parse(localStorage.getItem('logros_sheets_v1') || '[]');
+
+function initTags() {
+  const c = document.getElementById('tags-container');
+  TAGS_PRESET.forEach(t => {
+    const el = document.createElement('span');
+    el.className = 'tag'; el.textContent = t;
+    el.onclick = () => { el.classList.toggle('active'); activeTags.has(t) ? activeTags.delete(t) : activeTags.add(t); };
+    c.appendChild(el);
+  });
+}
+
+document.getElementById('tag-custom').addEventListener('keydown', e => {
+  if(e.key === 'Enter') {
+    const v = e.target.value.trim();
+    if(!v) return;
+    const c = document.getElementById('tags-container');
+    const el = document.createElement('span');
+    el.className = 'tag active'; el.textContent = v;
+    activeTags.add(v);
+    el.onclick = () => { el.classList.toggle('active'); activeTags.has(v) ? activeTags.delete(v) : activeTags.add(v); };
+    c.appendChild(el);
+    e.target.value = '';
+  }
+});
+
+function setLoading(val) {
+  const btn = document.getElementById('btn-guardar');
+  const spinner = document.getElementById('spinner');
+  const label = document.getElementById('btn-label');
+  btn.disabled = val;
+  spinner.style.display = val ? 'block' : 'none';
+  label.textContent = val ? 'Guardando...' : 'Guardar en Google Sheets';
+}
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => { t.className = 'toast'; }, 3500);
+}
+
+function setStatus(ok) {
+  document.getElementById('status-dot').className = 'dot' + (ok ? '' : ' err');
+  document.getElementById('status-text').textContent = ok ? 'Conectado a Google Sheets' : 'Error al conectar con Google Sheets';
+}
+
+async function guardar() {
+  const titulo = document.getElementById('titulo').value.trim();
+  if(!titulo) { showToast('El título es obligatorio.', 'err'); return; }
+
+  const entry = {
+    id: Date.now(),
+    fecha: new Date().toLocaleDateString('es-ES'),
+    titulo,
+    desc: document.getElementById('desc').value.trim(),
+    impacto: document.getElementById('impacto').value.trim(),
+    categoria: document.getElementById('categoria').value,
+    tags: [...activeTags].join('; ')
+  };
+
+  setLoading(true);
+  try {
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify(entry)
+    });
+    const json = await res.json();
+    if(json.status === 'ok') {
+      entries.unshift({...entry, tags: [...activeTags]});
+      localStorage.setItem('logros_sheets_v1', JSON.stringify(entries));
+      resetForm();
+      render();
+      setStatus(true);
+      showToast('Entrada guardada en Google Sheets', 'ok');
+    } else {
+      throw new Error(json.message || 'Error desconocido');
+    }
+  } catch(err) {
+    setStatus(false);
+    showToast('No se pudo guardar. Comprueba la conexión.', 'err');
+    console.error(err);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function resetForm() {
+  ['titulo','desc','impacto'].forEach(id => document.getElementById(id).value = '');
+  activeTags.clear();
+  document.querySelectorAll('.tag.active').forEach(el => el.classList.remove('active'));
+}
+
+function render() {
+  const lista = document.getElementById('lista');
+  document.getElementById('count').textContent = entries.length + ' entrada' + (entries.length !== 1 ? 's' : '');
+  if(!entries.length) {
+    lista.innerHTML = '<p class="empty">Las entradas enviadas aparecerán aquí y en tu Google Sheet.</p>';
+    return;
+  }
+  lista.innerHTML = entries.map(e => `
+    <div class="entry">
+      <div class="entry-top">
+        <div>
+          <div class="entry-title">${e.titulo}</div>
+          <div style="font-size:11px;color:var(--color-text-tertiary);margin-top:2px;">${e.categoria} · ${e.fecha}</div>
+        </div>
+      </div>
+      ${e.desc ? `<div class="entry-desc">${e.desc}</div>` : ''}
+      ${e.impacto ? `<div class="impacto-badge">Impacto: ${e.impacto}</div>` : ''}
+      ${e.tags && e.tags.length ? `<div class="entry-tags">${e.tags.map(t=>`<span class="etag">${t}</span>`).join('')}</div>` : ''}
+    </div>`).join('');
+}
+
+initTags();
+render();
+</script>
+</body>
+</html>
